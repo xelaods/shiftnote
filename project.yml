@@ -45,7 +45,7 @@ targets:
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
         ITSAppUsesNonExemptEncryption: false
-        NSCalendarsFullAccessUsageDescription: カレンダーにある「シフト」の予定から、給与・勤務時間・年収を計算します。シフコンの提出済みの勤務希望を予定として追加します。
+        NSCalendarsFullAccessUsageDescription: カレンダーにある「シフト」の予定から、給与・勤務時間・年収を計算します。シフコンの提出済みの勤務希望を予定に追加し、休みに変わった場合はアプリが追加した開始前の予定を削除します。
         NSCalendarsUsageDescription: カレンダーにある「シフト」の予定から、給与・勤務時間・年収を計算します。
         CFBundleURLTypes:
           - CFBundleURLName: app.shiftnote.open
