@@ -15,6 +15,7 @@ struct ShiftNoteApp: App {
 }
 
 struct AppRoot: View {
+    @StateObject private var importer = ShiftImport()
     @EnvironmentObject var model: AppModel
     @AppStorage("appearance") private var appearance = Appearance.system.rawValue
     @AppStorage("onboarded") private var onboarded = false
@@ -47,10 +48,12 @@ struct AppRoot: View {
                 .zIndex(1)
             }
         }
+        .environmentObject(importer)
+        .task { if onboarded { await importer.run(model) } }
         .tint(Theme.accent)
         .preferredColorScheme(Appearance(rawValue: appearance)?.colorScheme)
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { model.reload() }
+            if phase == .active { model.reload(); if onboarded { Task { await importer.run(model) } } }
         }
     }
 }
