@@ -146,6 +146,17 @@ final class ShiftRequestTests: XCTestCase {
         XCTAssertNil(ShifconCalendarSnapshot.make(from: calendarPeriod(days), now: today.date))
     }
 
+    func testOnlyExplicitOffInCompleteWindowCancels() {
+        let today = DayKey(year: 2026, month: 11, day: 8)
+        var days = (0..<5).map { i in calendarDay(i, today.adding(days: i), work(10, 23)) }
+        days[1] = calendarDay(1, today.adding(days: 1), .dayOff)
+        days.append(calendarDay(5, today.adding(days: 5), .dayOff))
+        XCTAssertEqual(ShifconCalendarSnapshot.cancelledMarkers(period: calendarPeriod(days), now: today.date),
+                       Set(["shiftnote-shifcon:date-20261109"]))
+        days.removeFirst()
+        XCTAssertTrue(ShifconCalendarSnapshot.cancelledMarkers(period: calendarPeriod(days), now: today.date).isEmpty)
+    }
+
     func testCompleteAllOffSnapshotIsEmptyAndValid() throws {
         let today = DayKey(year: 2026, month: 11, day: 8)
         let days = (0..<5).map { i in calendarDay(i, today.adding(days: i), .dayOff) }
