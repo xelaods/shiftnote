@@ -2,6 +2,8 @@ import SwiftUI
 import WidgetKit
 
 struct SettingsScreen: View {
+    @EnvironmentObject var importer: ShiftImport
+    @AppStorage("importOnOpen") private var importOnOpen = false
     @EnvironmentObject var model: AppModel
     @EnvironmentObject var shifcon: ShifconClient
     @AppStorage("appearance") private var appearance = Appearance.system.rawValue
@@ -11,6 +13,17 @@ struct SettingsScreen: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Toggle("起動・復帰時に自動追加", isOn: $importOnOpen)
+                    Button(importer.running ? "取得中…" : "今すぐ追加") {
+                        Task { await importer.run(model, manual: true) }
+                    }.disabled(importer.running)
+                    Text(importer.status).font(.footnote)
+                } header: {
+                    Text("シフコンからカレンダーに追加")
+                } footer: {
+                    Text("「申請」でログイン後、今日から5日分の提出済みの希望を取り込みます。会社の確定勤務とは異なる場合があります。既存の予定は変更・削除しません。「すべてのカレンダー」の場合は標準カレンダーに追加します。")
+                }
                 Section {
                     PayRow(title: "平日", value: $model.settings.rates.weekday)
                     PayRow(title: "土曜", value: $model.settings.rates.saturday)
