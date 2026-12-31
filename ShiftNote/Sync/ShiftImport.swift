@@ -15,6 +15,15 @@ struct ShifconCalendarShift: Hashable {
 enum ShifconCalendarSnapshot {
     static let dayCount = 5
 
+    static func cancelledMarkers(period: RequestPeriod, now: Date) -> Set<String> {
+        guard make(from: period, now: now) != nil else { return [] }
+        let dates = Set((0..<dayCount).map { DayKey(now).adding(days: $0) })
+        return Set(period.days.compactMap { day -> String? in
+            guard dates.contains(day.date), day.original.shiftType == "2" else { return nil }
+            return "shiftnote-shifcon:date-\(day.date.id)"
+        })
+    }
+
     static func make(from period: RequestPeriod, now: Date = Date()) -> [ShifconCalendarShift]? {
         let firstDay = DayKey(now)
         let targetDays = (0..<dayCount).map { firstDay.adding(days: $0) }
@@ -81,7 +90,7 @@ final class ShiftImport: ObservableObject {
         }
         page.days = days
         guard DayKey(Date()) == today, let shifts = ShifconCalendarSnapshot.make(from: page, now: now) else {
-            status = "提出済みの5日分を確認できず、追加を見送りました"; return
+            status = "提出済みの5日分を確認できず、同期を見送りました"; return
         }
         guard manual || UserDefaults.standard.bool(forKey: "importOnOpen") else { return }
         let store = EKEventStore()
@@ -98,13 +107,25 @@ final class ShiftImport: ObservableObject {
             end: today.adding(days: 7).date, calendars: nil)).filter {
                 $0.title == title || $0.title == "シフト" || ($0.notes ?? "").hasPrefix("shiftnote-")
             }
+        let cancelled = ShifconCalendarSnapshot.cancelledMarkers(period: page, now: now)
+        let removals = existing.filter { event in
+            guard let note = event.notes, cancelled.contains(note),
+                  event.calendar.calendarIdentifier == target.calendarIdentifier,
+                  !event.hasRecurrenceRules, !event.isAllDay, !event.hasAttendees,
+                  event.startDate > Date() else { return false }
+            return true
+        }
+        let retained = existing.filter { !removals.contains($0) }
         var added = 0
         var conflicts = [String]()
         do {
+            for event in removals {
+                try store.remove(event, span: .thisEvent, commit: false)
+            }
             for shift in shifts {
                 let marker = "shiftnote-shifcon:" + shift.sourceID
-                if existing.contains(where: { $0.startDate == shift.start && $0.endDate == shift.end }) { continue }
-                if existing.contains(where: {
+                if retained.contains(where: { $0.startDate == shift.start && $0.endDate == shift.end }) { continue }
+                if retained.contains(where: {
                     $0.notes == marker || DayKey($0.startDate) == DayKey(shift.start) ||
                     ($0.startDate < shift.end && $0.endDate > shift.start)
                 }) {
@@ -120,10 +141,10 @@ final class ShiftImport: ObservableObject {
                 try store.save(event, span: .thisEvent, commit: false)
                 added += 1
             }
-            if added > 0 { try store.commit() }
+            if added > 0 || !removals.isEmpty { try store.commit() }
             model.reload()
             last = Date()
-            status = "\(target.title) に\(added)件追加" + (conflicts.isEmpty ? "" : "・既存優先 " + conflicts.joined(separator: "、"))
+            status = "\(target.title) に\(added)件追加・\(removals.count)件削除" + (conflicts.isEmpty ? "" : "・既存優先 " + conflicts.joined(separator: "、"))
         } catch {
             store.reset()
             status = "保存できませんでした。カレンダーの権限を確認してください"
