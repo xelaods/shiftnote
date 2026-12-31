@@ -14,15 +14,15 @@ struct SettingsScreen: View {
         NavigationStack {
             Form {
                 Section {
-                    Toggle("起動・復帰時に自動追加", isOn: $importOnOpen)
-                    Button(importer.running ? "取得中…" : "今すぐ追加") {
+                    Toggle("起動・復帰時に自動同期", isOn: $importOnOpen)
+                    Button(importer.running ? "取得中…" : "今すぐ同期") {
                         Task { await importer.run(model, manual: true) }
                     }.disabled(importer.running)
                     Text(importer.status).font(.footnote)
                 } header: {
-                    Text("シフコンからカレンダーに追加")
+                    Text("シフコンからカレンダーに同期")
                 } footer: {
-                    Text("「申請」でログイン後、今日から5日分の提出済みの希望を取り込みます。会社の確定勤務とは異なる場合があります。既存の予定は変更・削除しません。「すべてのカレンダー」の場合は標準カレンダーに追加します。")
+                    Text("「申請」でログイン後、今日から5日分の提出済みの希望を取り込みます。会社の確定勤務とは異なる場合があります。休みに変わった日は、同期先でこのアプリが登録した開始前の勤務だけ削除します。時間変更は手動で確認してください。「すべてのカレンダー」の場合は標準カレンダーに追加します。")
                 }
                 Section {
                     PayRow(title: "平日", value: $model.settings.rates.weekday)
